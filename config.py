@@ -4,10 +4,11 @@ import torch
 
 # Всякие пути
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / 'data'
-CSV_PATH = DATA_DIR / 'poems.csv'
+DATA_DIR = BASE_DIR / "data"
+CSV_PATH = DATA_DIR / "poems.csv"
 TOKENIZER_PATH = DATA_DIR / "bpe_tokenizer.json"
-MODEL_SAVE_PATH = DATA_DIR / "transformer.pth"
+MODEL_LAST = DATA_DIR / "transformer.pth"
+BEST_MODEL = DATA_DIR / "best_transformer.pth"
 
 # Токенизатор
 VOCAB_SIZE = 8192
@@ -25,6 +26,6 @@ BATCH_SIZE = 64
 LR = 3e-4
 EPOCHS = 15
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-MAX_PAIRS = float('inf')
+MAX_PAIRS = float("inf")
 WARMUP = 0.1
 SEED = 67
