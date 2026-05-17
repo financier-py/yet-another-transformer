@@ -1,3 +1,4 @@
+import random
 import torch
 import torch.nn as nn
 from torch.optim.lr_scheduler import LambdaLR
@@ -19,6 +20,37 @@ def linear_warmup_sched(opt, warmup_steps, total_steps):
         return max(0.0, (total_steps - step) / max(1, total_steps - warmup_steps))
 
     return LambdaLR(opt, mult)
+
+
+def generate_sample(model, src_text, tokenizer, device, max_len=64):
+    model.eval()
+    with torch.no_grad():
+        src_ids = tokenizer.encode(src_text) + [tokenizer.vocab["<EOS>"]]
+        src_tensor = torch.tensor([src_ids]).to(device)
+
+        tgt_ids = [tokenizer.vocab["<SOS>"]]
+        pad_idx = tokenizer.vocab["<PAD>"]
+
+        for _ in range(max_len):
+            tgt_tensor = torch.tensor([tgt_ids]).to(device)
+
+            src_mask, tgt_mask = create_masks(src_tensor, tgt_tensor, pad_idx=pad_idx)
+
+            logits = model(src_tensor, tgt_tensor, src_mask, tgt_mask)
+
+            next_token = logits.argmax(dim=-1)[:, -1].item()
+
+            tgt_ids.append(next_token)
+
+            if next_token == tokenizer.vocab["<EOS>"]:
+                break
+
+    if tgt_ids[-1] == tokenizer.vocab["<EOS>"]:
+        decoded_text = tokenizer.decode(tgt_ids[1:-1])
+    else:
+        decoded_text = tokenizer.decode(tgt_ids[1:])
+
+    return decoded_text
 
 
 def main():
@@ -137,6 +169,26 @@ def main():
             print(
                 f"Сохранена лучшая моделька в {config.BEST_MODEL} | Val Loss: {mean_val_loss:.4f}"
             )
+
+        print("\n--- Примеры генерации после этой эпохи ---")
+        sample_indices = random.sample(range(len(src_val)), 3)
+        for i in sample_indices:
+            sample_src = src_val[i]
+            sample_tgt_true = tgt_val[i]
+
+            sample_tgt_pred = generate_sample(
+                model=model,
+                src_text=sample_src,
+                tokenizer=tokenizer,
+                device=config.DEVICE,
+                max_len=config.MAX_SEQ_LEN,
+            )
+
+            print(f"Вход:   {sample_src}")
+            print(f"Ожид:   {sample_tgt_true}")
+            print(f"Предск: {sample_tgt_pred}")
+            print("-" * 40)
+        print("\n")
 
     torch.save(model.state_dict(), config.MODEL_LAST)
     print(f"Модельку сохраняем в {config.MODEL_LAST}")
