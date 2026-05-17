@@ -1,6 +1,7 @@
 import torch
 from torch.utils.data import Dataset
 from torch.nn.utils.rnn import pad_sequence
+from tqdm import tqdm
 
 from utils.tokenizer import BPETokenizer
 
@@ -17,7 +18,9 @@ class TranslationDataset(Dataset):
         self.tgt_tokenizer = tgt_tokenizer
 
         self.pairs = []
-        for src_text, tgt_text in zip(src_texts, tgt_texts):
+        for src_text, tgt_text in tqdm(
+            zip(src_texts, tgt_texts), total=len(src_texts), desc="Токенизируем датасет"
+        ):
             src_ids = self.src_tokenizer.encode(src_text)
             tgt_ids = self.tgt_tokenizer.encode(tgt_text)
 
