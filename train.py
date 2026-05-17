@@ -64,6 +64,8 @@ def main():
     warmup_steps = int(tot_steps * config.WARMUP)
     scheduler = linear_warmup_sched(optimizer, warmup_steps, tot_steps)
 
+    best_val_loss = float("inf")
+
     print("Начинаем обучение!!!")
     for epoch in range(1, config.EPOCHS + 1):
         model.train()
@@ -129,8 +131,15 @@ def main():
             f"Итог эпохи {epoch} | Train Лосс: {mean_tr_loss:.4f} | Val Лосс: {mean_val_loss:.4f}"
         )
 
-    torch.save(model.state_dict(), config.MODEL_SAVE_PATH)
-    print(f"Модельку сохраняем в {config.MODEL_SAVE_PATH}")
+        if mean_val_loss < best_val_loss:
+            best_val_loss = mean_val_loss
+            torch.save(model.state_dict(), config.BEST_MODEL)
+            print(
+                f"Сохранена лучшая моделька в {config.BEST_MODEL} | Val Loss: {mean_val_loss:.4f}"
+            )
+
+    torch.save(model.state_dict(), config.MODEL_LAST)
+    print(f"Модельку сохраняем в {config.MODEL_LAST}")
 
 
 if __name__ == "__main__":
