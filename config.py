@@ -25,4 +25,6 @@ BATCH_SIZE = 64
 LR = 3e-4
 EPOCHS = 20
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+MAX_PAIRS = float('inf')
+WARMUP = 0.1
 SEED = 67
