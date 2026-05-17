@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from torch.optim.lr_scheduler import LambdaLR
 from torch.utils.data import DataLoader
 from sklearn.model_selection import train_test_split
 from tqdm import tqdm
@@ -11,11 +12,20 @@ from utils.masks import create_masks
 from model.transformer import Transformer
 
 
+def linear_warmup_sched(opt, warmup_steps, total_steps):
+    def mult(step):
+        if step < warmup_steps:
+            return step / max(1, warmup_steps)
+        return max(0.0, (total_steps - step) / max(1, total_steps - warmup_steps))
+
+    return LambdaLR(opt, mult)
+
+
 def main():
     print(f"У меня {config.DEVICE}")
 
     # Тут грузим данные и сохраненный токенайзер
-    src_data, tgt_data = prepare_pairs(config.CSV_PATH)
+    src_data, tgt_data = prepare_pairs(config.CSV_PATH, max_pairs=config.MAX_PAIRS)  # type: ignore
     tokenizer = load_tokenizer(config.VOCAB_SIZE, config.TOKENIZER_PATH)
     pad_idx = tokenizer.vocab["<PAD>"]
 
@@ -50,6 +60,10 @@ def main():
     optimizer = torch.optim.AdamW(model.parameters(), lr=config.LR)
     criterion = nn.CrossEntropyLoss(ignore_index=pad_idx)
 
+    tot_steps = len(train_dataloader) * config.EPOCHS
+    warmup_steps = int(tot_steps * config.WARMUP)
+    scheduler = linear_warmup_sched(optimizer, warmup_steps, tot_steps)
+
     print("Начинаем обучение!!!")
     for epoch in range(1, config.EPOCHS + 1):
         model.train()
@@ -80,10 +94,12 @@ def main():
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
 
             optimizer.step()
+            scheduler.step()
 
             train_loss += loss.item()
 
-            train_pbar.set_postfix(loss=f"{loss.item():.4f}")
+            cur_lr = scheduler.get_last_lr()[0]
+            train_pbar.set_postfix(loss=f"{loss.item():.4f}", lr=f"{cur_lr:.6f}")
         mean_tr_loss = train_loss / len(train_dataloader)
 
         model.eval()
