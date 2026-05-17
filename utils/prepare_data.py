@@ -12,25 +12,44 @@ def clean_text(text: str):
         return ""
 
     text = text.lower()
+    if re.search(r"[a-z]", text):
+        return ""
+
+    text = re.sub(r"[—–−]", "-", text)
+    text = re.sub(r"…", "...", text)
+
+    text = re.sub(r"[^а-яё\s\.,!\?-]", "", text)
+
     text = re.sub(r"[ ]+", " ", text)
+
     return text.strip()
 
 
-def prepare_pairs(csv_path: Path):
+def prepare_pairs(csv_path: Path, max_pairs: int = 5000):
     df = pd.read_csv(csv_path, usecols=["text"])
     df = df.dropna(subset=["text"])
 
     src_texts, tgt_texts = [], []
-    for idx, row in df.iterrows():
-        poem_text = clean_text(row["text"])
-        lines = [line.strip() for line in poem_text.split("\n") if line.strip()]
 
-        for i in range(0, len(lines) - 1, 2):
-            src_line = lines[i]
-            tgt_line = lines[i + 1]
+    for idx, row in df.iterrows():
+        if len(src_texts) >= max_pairs:
+            break
+
+        raw_lines = row["text"].split("\n")
+
+        cleaned_lines = []
+        for line in raw_lines:
+            cleaned = clean_text(line)
+            if cleaned:
+                cleaned_lines.append(cleaned)
+
+        for i in range(0, len(cleaned_lines) - 1, 2):
+            src_line = cleaned_lines[i]
+            tgt_line = cleaned_lines[i + 1]
 
             src_texts.append(src_line)
             tgt_texts.append(tgt_line)
+
     return src_texts, tgt_texts
 
 
@@ -43,7 +62,7 @@ def save_tokenizer(tokenizer: BPETokenizer, file_path: Path):
 
 
 def load_tokenizer(vocab_size: int, file_path: Path):
-    with open(file_path / "bpe_tokenizer.json", "r", encoding="utf-8") as f:
+    with open(file_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     tokenizer = BPETokenizer(vocab_size)
@@ -60,6 +79,7 @@ def load_tokenizer(vocab_size: int, file_path: Path):
 
 if __name__ == "__main__":
     src_data, tgt_data = prepare_pairs(CSV_PATH)
+    print(f"Всего пар: {len(src_data)}")
     full_corpus = src_data + tgt_data
 
     print("Примеры получившихся пар")
