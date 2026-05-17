@@ -24,6 +24,7 @@ class TranslationDataset(Dataset):
             sos_id = tgt_tokenizer.vocab["<SOS>"]
             eos_id = tgt_tokenizer.vocab["<EOS>"]
             tgt_ids = [sos_id] + tgt_ids + [eos_id]
+            src_ids = src_ids + [eos_id]
 
             self.pairs.append((torch.tensor(src_ids), torch.tensor(tgt_ids)))
 
