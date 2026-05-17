@@ -25,3 +25,4 @@ BATCH_SIZE = 64
 LR = 3e-4
 EPOCHS = 20
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+SEED = 67
