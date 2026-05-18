@@ -4,7 +4,7 @@ import pandas as pd
 from pathlib import Path
 
 from utils.tokenizer import BPETokenizer
-from config import CSV_PATH, TOKENIZER_PATH, VOCAB_SIZE
+from config import CSV_PATH, TOKENIZER_PATH, VOCAB_SIZE, MAX_PAIRS
 
 
 def clean_text(text: str):
@@ -78,7 +78,7 @@ def load_tokenizer(vocab_size: int, file_path: Path):
 
 
 if __name__ == "__main__":
-    src_data, tgt_data = prepare_pairs(CSV_PATH)
+    src_data, tgt_data = prepare_pairs(CSV_PATH, MAX_PAIRS)
     print(f"Всего пар: {len(src_data)}")
     full_corpus = src_data + tgt_data
 
