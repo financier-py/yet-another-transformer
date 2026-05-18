@@ -117,10 +117,10 @@ def main():
 
             src_mask, tgt_mask = create_masks(src, tgt_input, pad_idx=pad_idx)
 
-            logits = model(src, tgt_input, src_mask, tgt_mask)
-
-            # (batch * seq_len, vocab_size)
-            loss = criterion(logits.reshape(-1, logits.size(-1)), tgt_y.reshape(-1))
+            with torch.amp.autocast(device_type="cuda", dtype=torch.bfloat16):
+                logits = model(src, tgt_input, src_mask, tgt_mask)
+                # (batch * seq_len, vocab_size)
+                loss = criterion(logits.reshape(-1, logits.size(-1)), tgt_y.reshape(-1))
 
             optimizer.zero_grad()
             loss.backward()
@@ -153,8 +153,9 @@ def main():
 
                 src_mask, tgt_mask = create_masks(src, tgt_input, pad_idx=pad_idx)
 
-                logits = model(src, tgt_input, src_mask, tgt_mask)
-                loss = criterion(logits.reshape(-1, logits.size(-1)), tgt_y.reshape(-1))
+                with torch.amp.autocast(device_type="cuda", dtype=torch.bfloat16):
+                    logits = model(src, tgt_input, src_mask, tgt_mask)
+                    loss = criterion(logits.reshape(-1, logits.size(-1)), tgt_y.reshape(-1))
 
                 val_loss += loss.item()
                 val_pbar.set_postfix(loss=f"{loss.item():.4f}")
