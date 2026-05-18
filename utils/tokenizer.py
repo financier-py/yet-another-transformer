@@ -9,6 +9,9 @@ class BPETokenizer:
         self.vocab = {}
         self.merges = {}
 
+    def _pre_tokenize(self, text: str) -> str:
+        return re.sub(r"([^\w\s])", r" \1 ", text)
+
     def _get_stats(self, corpus_cnts: dict):
         pairs = defaultdict(int)
         for word, freq in corpus_cnts.items():
@@ -32,6 +35,7 @@ class BPETokenizer:
     def train(self, texts: list[str]):
         corpus_counts = defaultdict(int)
         for text in texts:
+            text = self._pre_tokenize(text)
             words = text.strip().split()
             for word in words:
                 char_word = " ".join(list(word)) + " </w>"
@@ -47,7 +51,7 @@ class BPETokenizer:
                     cur_id += 1
 
         num_merges = self.vocab_size - len(self.vocab)
-        
+
         for i in range(num_merges):
             pairs = self._get_stats(corpus_counts)
             if not pairs:
@@ -55,17 +59,18 @@ class BPETokenizer:
 
             best_pair = max(pairs, key=lambda k: pairs[k])
             new_token = "".join(best_pair)
-            
+
             self.merges[best_pair] = new_token
             if new_token not in self.vocab:
                 self.vocab[new_token] = cur_id
                 cur_id += 1
-                
+
             corpus_counts = self._merge_vocab(best_pair, corpus_counts)
 
         self.inverse_vocab = {v: k for k, v in self.vocab.items()}
 
     def encode(self, text: str):
+        text = self._pre_tokenize(text)
         words = text.strip().split()
         encoded_tokens = []
 
