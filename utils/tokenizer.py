@@ -8,8 +8,10 @@ class BPETokenizer:
         self.special_tokens = ["<PAD>", "<SOS>", "<EOS>", "<UNK>"]
         self.vocab = {}
         self.merges = {}
+        self.compiled_patterns = {}
 
     def _pre_tokenize(self, text: str) -> str:
+
         return re.sub(r"([^\w\s])", r" \1 ", text)
 
     def _get_stats(self, corpus_cnts: dict):
@@ -69,6 +71,10 @@ class BPETokenizer:
 
         self.inverse_vocab = {v: k for k, v in self.vocab.items()}
 
+        for pair in self.merges.keys():
+            bigram = re.escape(" ".join(pair))
+            self.compiled_patterns[pair] = re.compile(r"(?<!\S)" + bigram + r"(?!\S)")
+
     def encode(self, text: str):
         text = self._pre_tokenize(text)
         words = text.strip().split()
@@ -78,16 +84,20 @@ class BPETokenizer:
             w_chars = " ".join(list(word)) + " </w>"
 
             for pair, merged in self.merges.items():
-                bigram = re.escape(" ".join(pair))
-                p = re.compile(r"(?<!\S)" + bigram + r"(?!\S)")
-                w_chars = p.sub(merged, w_chars)
+                if pair in self.compiled_patterns:
+                    w_chars = self.compiled_patterns[pair].sub(merged, w_chars)
 
             for subword in w_chars.split():
                 token_id = self.vocab.get(subword, self.vocab["<UNK>"])
                 encoded_tokens.append(token_id)
+
         return encoded_tokens
 
     def decode(self, ids: list[int]):
         tokens = [self.inverse_vocab.get(i, "<UNK>") for i in ids]
+        tokens = [t for t in tokens if t not in self.special_tokens]
+
         text = "".join(tokens).replace("</w>", " ")
+        text = re.sub(r" ([^\w\s])", r"\1", text)
+
         return text.strip()
